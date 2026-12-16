@@ -11,47 +11,104 @@ permissions:
   contents: write
 
 jobs:
-  windows-32:
-    name: Windows 32 bits
+  windows:
+    name: Windows ${{ matrix.bits }} bits
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - bits: 32
+            target: i686-pc-windows-msvc
+            vsarch: x86
+          - bits: 64
+            target: x86_64-pc-windows-msvc
+            vsarch: x64
     steps:
       - uses: actions/checkout@v4
 
-      - name: Instalar Rust (i686-pc-windows-msvc)
+      - name: Instalar Rust (${{ matrix.target }})
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: i686-pc-windows-msvc
+          targets: ${{ matrix.target }}
 
-      - name: Entorno de Visual Studio x86 (rc.exe para el icono)
+      - name: Entorno de Visual Studio ${{ matrix.vsarch }} (rc.exe para el icono)
         uses: ilammy/msvc-dev-cmd@v1
         with:
-          arch: x86
+          arch: ${{ matrix.vsarch }}
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
 
       - name: Pruebas
-        run: cargo test --release
+        run: cargo test --release --target ${{ matrix.target }}
 
       - name: Compilar
-        run: cargo build --release --target i686-pc-windows-msvc
+        run: cargo build --release --target ${{ matrix.target }}
 
       - name: Preparar ejecutable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item target/i686-pc-windows-msvc/release/queries.exe dist/queries.exe
-          Get-Item dist/queries.exe | Select-Object Name, Length
+          Copy-Item target/${{ matrix.target }}/release/queries.exe dist/queries-win${{ matrix.bits }}.exe
+          Get-Item dist/*.exe | Select-Object Name, Length
 
-      - name: Guardar como artefacto
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: queries-win32
-          path: dist/queries.exe
+          name: queries-win${{ matrix.bits }}
+          path: dist/queries-win${{ matrix.bits }}.exe
 
-      - name: Publicar release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+  macos:
+    name: macOS ARM (Apple Silicon)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Rust (aarch64-apple-darwin)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Pruebas
+        run: cargo test --release --target aarch64-apple-darwin
+
+      - name: Compilar
+        run: cargo build --release --target aarch64-apple-darwin
+
+      - name: Empaquetar Queries.app
+        run: bash scripts/package-macos.sh target/aarch64-apple-darwin/release/queries dist/Queries-macos-arm64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: queries-macos-arm64
+          path: dist/Queries-macos-arm64.zip
+
+  release:
+    name: Publicar release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - run: ls -la dist
+
+      - uses: softprops/action-gh-release@v2
         with:
           name: Queries ${{ github.ref_name }}
-          files: dist/queries.exe
           generate_release_notes: true
+          body: |
+            | Fichero | Para |
+            |---|---|
+            | `queries-win32.exe` | Windows con cliente Oracle de **32 bits** |
+            | `queries-win64.exe` | Windows con cliente Oracle de **64 bits** |
+            | `Queries-macos-arm64.zip` | Mac con Apple Silicon (M1/M2/M3/M4); necesita Oracle Instant Client para macOS ARM64 |
+
+            Los ejecutables no están firmados con certificado: Windows SmartScreen o macOS Gatekeeper pueden avisar la primera vez.
+          files: dist/*

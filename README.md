@@ -32,7 +32,7 @@ y nunca bloquea la interfaz: cada entorno tiene su propio hilo de conexión.
 
 ## Ejecutable listo
 
-El `queries.exe` para **Windows de 32 bits** está en la sección **Releases** del repositorio. Lo compila GitHub Actions automáticamente: cada etiqueta `vX.Y.Z` que se sube publica una release con el exe. Copia ese único fichero a tu PC y ejecútalo: no necesita instalación.
+En la sección **Releases** del repositorio están `queries-win32.exe` (cliente Oracle de 32 bits), `queries-win64.exe` (cliente Oracle de 64 bits) y `Queries-macos-arm64.zip` (Mac con Apple Silicon, con Oracle Instant Client para macOS ARM64). Lo compila GitHub Actions automáticamente: cada etiqueta `vX.Y.Z` que se sube publica una release con el exe. Copia ese único fichero a tu PC y ejecútalo: no necesita instalación.
 
 ## Compilar para Windows con Oracle de 32 bits
 

@@ -1,0 +1,25 @@
+[package]
+name = "queries"
+version = "1.0.0"
+edition = "2021"
+description = "Cliente Oracle de escritorio rápido y ligero (egui + ODPI-C)"
+
+[dependencies]
+eframe = "0.29"
+egui_extras = "0.29"
+oracle = "0.6"
+rust_xlsxwriter = "0.79"
+rfd = "0.15"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "5"
+ureq = { version = "2", features = ["json"] }
+walkdir = "2"
+encoding_rs = "0.8"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"

@@ -1,0 +1,14 @@
+# Enlaza el runtime de C de forma estática en Windows: el .exe no necesita
+# el "Visual C++ Redistributable" instalado.
+[target.i686-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+# Compilación cruzada desde macOS/Linux con mingw-w64 (32 bits).
+# Todo enlazado de forma estática: el .exe no depende de DLLs de MinGW.
+[target.i686-pc-windows-gnu]
+linker = "i686-w64-mingw32-gcc"
+ar = "i686-w64-mingw32-ar"
+rustflags = ["-C", "target-feature=+crt-static"]

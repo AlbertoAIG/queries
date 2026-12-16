@@ -32,7 +32,7 @@ y nunca bloquea la interfaz: cada entorno tiene su propio hilo de conexión.
 
 ## Ejecutable listo
 
-El `queries.exe` para **Windows de 32 bits** está en la sección **Releases** del repositorio (al compilar se genera en `dist/queries.exe`). Copia ese único fichero a tu PC y ejecútalo: no necesita instalación.
+El `queries.exe` para **Windows de 32 bits** está en la sección **Releases** del repositorio. Lo compila GitHub Actions automáticamente: cada etiqueta `vX.Y.Z` que se sube publica una release con el exe. Copia ese único fichero a tu PC y ejecútalo: no necesita instalación.
 
 ## Compilar para Windows con Oracle de 32 bits
 

@@ -1,0 +1,57 @@
+name: Compilar y publicar
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-32:
+    name: Windows 32 bits
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Rust (i686-pc-windows-msvc)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: i686-pc-windows-msvc
+
+      - name: Entorno de Visual Studio x86 (rc.exe para el icono)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Pruebas
+        run: cargo test --release
+
+      - name: Compilar
+        run: cargo build --release --target i686-pc-windows-msvc
+
+      - name: Preparar ejecutable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/i686-pc-windows-msvc/release/queries.exe dist/queries.exe
+          Get-Item dist/queries.exe | Select-Object Name, Length
+
+      - name: Guardar como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: queries-win32
+          path: dist/queries.exe
+
+      - name: Publicar release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Queries ${{ github.ref_name }}
+          files: dist/queries.exe
+          generate_release_notes: true
